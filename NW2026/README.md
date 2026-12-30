@@ -44,13 +44,16 @@ Navisworks 2026 (running)                          Separate process (headless, o
 
 ## Build
 
-Requirements: Visual Studio 2022 (or .NET SDK), .NET Framework 4.8 targeting pack, Navisworks Manage 2026 installed.
+Requirements: .NET SDK (Visual Studio 2022 optional). Navisworks reference assemblies are restored from NuGet, so a
+local Navisworks installation is not required to compile. This source builds for Navisworks 2020-2026.
 
 ```powershell
-.\build.ps1 -NavisworksDir "C:\Program Files\Autodesk\Navisworks Manage 2026"
+.\build.ps1 -NavisworksVersion 2026
+.\deploy.ps1 -NavisworksVersion 2026
 ```
 
-If the 2026 SDK needs another target framework, change `AppTargetFramework` in `Directory.Build.props`.
+For Navisworks 2025, use `-NavisworksVersion 2025` (and so on for 2020-2024). The 2020 build targets .NET Framework
+4.7 (`net47`); 2021-2026 build as `net48`. The bundle is written to `dist\NW<version>\BIMTools.NwcFolderCollector.bundle`.
 
 ## Step 1: proof of concept (do this before anything else)
 

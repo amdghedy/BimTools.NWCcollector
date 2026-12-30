@@ -1,16 +1,30 @@
 <Project>
   <PropertyGroup>
-    <!-- Folder that contains Roamer.exe, Autodesk.Navisworks.Api.dll and Autodesk.Navisworks.Automation.dll.
-         Override on the command line: -p:NavisworksDir="D:\Autodesk\Navisworks Manage 2026" -->
-    <NavisworksDir Condition="'$(NavisworksDir)' == ''">C:\Program Files\Autodesk\Navisworks Manage 2026</NavisworksDir>
+    <!-- Target Navisworks year. Override with: dotnet build ... -p:NavisworksVersion=2025 -->
+    <NavisworksVersion Condition="'$(NavisworksVersion)' == ''">2026</NavisworksVersion>
 
-    <!-- VERIFY against the Navisworks 2026 SDK documentation. Navisworks 2025 and earlier use .NET Framework 4.8.
-         If 2026 requires another target (for example net8.0-windows), change it here only. -->
-    <AppTargetFramework>net48</AppTargetFramework>
+    <!-- Reference assemblies come from NuGet so CI and local machines do not need Navisworks installed. -->
+    <NavisworksApiPackageVersion Condition="'$(NavisworksVersion)' == '2020'">2020.0.4</NavisworksApiPackageVersion>
+    <NavisworksApiPackageVersion Condition="'$(NavisworksVersion)' == '2021'">2021.0.2</NavisworksApiPackageVersion>
+    <NavisworksApiPackageVersion Condition="'$(NavisworksVersion)' == '2022'">2022.0.6</NavisworksApiPackageVersion>
+    <NavisworksApiPackageVersion Condition="'$(NavisworksVersion)' == '2023'">2023.0.7</NavisworksApiPackageVersion>
+    <NavisworksApiPackageVersion Condition="'$(NavisworksVersion)' == '2024'">2024.0.0</NavisworksApiPackageVersion>
+    <NavisworksApiPackageVersion Condition="'$(NavisworksVersion)' == '2025'">2025.0.0</NavisworksApiPackageVersion>
+    <NavisworksApiPackageVersion Condition="'$(NavisworksVersion)' == '2026'">2026.0.0</NavisworksApiPackageVersion>
+
+    <!-- The Automation reference package is available up to 2023; the API used is unchanged in 2024-2026. -->
+    <NavisworksAutomationPackageVersion Condition="'$(NavisworksVersion)' == '2020'">2020.0.3</NavisworksAutomationPackageVersion>
+    <NavisworksAutomationPackageVersion Condition="'$(NavisworksVersion)' == '2021'">2021.0.2</NavisworksAutomationPackageVersion>
+    <NavisworksAutomationPackageVersion Condition="'$(NavisworksVersion)' == '2022'">2022.0.3</NavisworksAutomationPackageVersion>
+    <NavisworksAutomationPackageVersion Condition="'$(NavisworksVersion)' == '2023' Or '$(NavisworksVersion)' == '2024' Or '$(NavisworksVersion)' == '2025' Or '$(NavisworksVersion)' == '2026'">2023.0.5</NavisworksAutomationPackageVersion>
+
+    <!-- Navisworks 2020 uses .NET Framework 4.7; 2021 and newer use .NET Framework 4.8. -->
+    <AppTargetFramework Condition="'$(NavisworksVersion)' == '2020'">net47</AppTargetFramework>
+    <AppTargetFramework Condition="'$(NavisworksVersion)' != '2020'">net48</AppTargetFramework>
 
     <LangVersion>9.0</LangVersion>
     <Nullable>disable</Nullable>
-    <Version>1.0.0</Version>
+    <Version>2.0.0</Version>
     <Company>BIM TOOLS</Company>
     <Product>NWC Folder Collector</Product>
   </PropertyGroup>

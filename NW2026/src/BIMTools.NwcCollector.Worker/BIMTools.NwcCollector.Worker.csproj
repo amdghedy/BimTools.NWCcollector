@@ -13,9 +13,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Reference Include="Autodesk.Navisworks.Automation">
-      <HintPath>..\..\..\..\..\Automation\000-DLL Native Files\Navisworks 2026\Autodesk.Navisworks.Automation.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
+    <!-- Not copied: the worker resolves the Navisworks Automation DLL from the running installation folder. -->
+    <PackageReference Include="Chuongmep.Navis.Api.Autodesk.Navisworks.Automation" Version="$(NavisworksAutomationPackageVersion)" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>
 </Project>

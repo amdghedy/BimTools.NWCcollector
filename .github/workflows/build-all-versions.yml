@@ -1,0 +1,103 @@
+name: Build Navisworks 2020-2026 Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag"
+        required: true
+        default: "v2.0.0"
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ["2020", "2021", "2022", "2023", "2024", "2025", "2026"]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Build Navisworks ${{ matrix.version }}
+        shell: pwsh
+        run: ./NW2026/build.ps1 -NavisworksVersion ${{ matrix.version }} -Configuration Release
+
+      - name: Assemble plug-in bundle
+        shell: pwsh
+        run: ./NW2026/deploy.ps1 -NavisworksVersion ${{ matrix.version }} -Configuration Release
+
+      - name: Validate and package bundle
+        shell: pwsh
+        run: |
+          $bundle = "NW2026/dist/NW${{ matrix.version }}/BIMTools.NwcFolderCollector.bundle"
+          $required = @(
+            "$bundle/PackageContents.xml",
+            "$bundle/Contents/BIMTools.NwcCollector.Launcher.dll",
+            "$bundle/Contents/BIMTools.NwcCollector.Core.dll",
+            "$bundle/Contents/en-US/BimToolsRibbon.xaml",
+            "$bundle/Contents/Worker/BIMTools.NwcCollector.Worker.exe"
+          )
+          foreach ($f in $required) {
+            if (-not (Test-Path $f)) { throw "Missing bundle file: $f" }
+            if ((Get-Item $f).Length -le 0) { throw "Empty bundle file: $f" }
+          }
+          [xml]$manifest = Get-Content "$bundle/PackageContents.xml" -Raw
+          $series = $manifest.ApplicationPackage.Components.RuntimeRequirements
+          if ($series.SeriesMin -ne "Nw${{ matrix.version }}" -or $series.SeriesMax -ne "Nw${{ matrix.version }}") {
+            throw "Unexpected manifest series: $($series.SeriesMin) / $($series.SeriesMax)"
+          }
+          New-Item -ItemType Directory -Path release -Force | Out-Null
+          Compress-Archive -Path $bundle -DestinationPath "release/BIMTools.NwcFolderCollector-NW${{ matrix.version }}.zip" -Force
+          Get-Item "release/BIMTools.NwcFolderCollector-NW${{ matrix.version }}.zip" | Format-List Name, Length
+
+      - name: Upload version artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NWC-NW${{ matrix.version }}
+          path: release/BIMTools.NwcFolderCollector-NW${{ matrix.version }}.zip
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - name: Download all version bundles
+        uses: actions/download-artifact@v4
+        with:
+          pattern: NWC-NW*
+          path: release
+          merge-multiple: true
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: NWC Folder Collector ${{ inputs.tag || github.ref_name }}
+          body: |
+            Windows x64 Navisworks plug-in bundle built from commit ${{ github.sha }}.
+
+            | Navisworks | Download |
+            |---|---|
+            | 2020 | BIMTools.NwcFolderCollector-NW2020.zip |
+            | 2021 | BIMTools.NwcFolderCollector-NW2021.zip |
+            | 2022 | BIMTools.NwcFolderCollector-NW2022.zip |
+            | 2023 | BIMTools.NwcFolderCollector-NW2023.zip |
+            | 2024 | BIMTools.NwcFolderCollector-NW2024.zip |
+            | 2025 | BIMTools.NwcFolderCollector-NW2025.zip |
+            | 2026 | BIMTools.NwcFolderCollector-NW2026.zip |
+
+            Extract the ZIP for your Navisworks version and copy `BIMTools.NwcFolderCollector.bundle` to `%ProgramData%\Autodesk\ApplicationPlugins`, then restart Navisworks.
+          files: release/*.zip
+          fail_on_unmatched_files: true

@@ -1,20 +1,16 @@
 <#
- Builds the solution.
- Usage:  .\build.ps1 [-NavisworksDir "C:\Program Files\Autodesk\Navisworks Manage 2026"] [-Configuration Release]
- Needs: Visual Studio 2022 (or the .NET SDK) with the .NET Framework 4.8 targeting pack, and a Navisworks 2026 install.
+ Builds the solution for a chosen Navisworks version (2020-2026).
+ Usage:  .\build.ps1 [-NavisworksVersion 2026] [-Configuration Release]
+ Needs: .NET SDK. Navisworks reference assemblies come from NuGet packages.
 #>
 param(
-    [string]$NavisworksDir = "C:\Program Files\Autodesk\Navisworks Manage 2026",
+    [ValidateSet("2020","2021","2022","2023","2024","2025","2026")]
+    [string]$NavisworksVersion = "2026",
     [string]$Configuration = "Release"
 )
 $ErrorActionPreference = "Stop"
 
-foreach ($dll in "Autodesk.Navisworks.Api.dll", "Autodesk.Navisworks.Automation.dll") {
-    $p = Join-Path $NavisworksDir $dll
-    if (-not (Test-Path $p)) { throw "Missing $p - check -NavisworksDir and the exact DLL names in your 2026 install." }
-}
-
 $sln = Join-Path $PSScriptRoot "NwcFolderCollector.sln"
-dotnet build $sln -c $Configuration -p:NavisworksDir="$NavisworksDir"
+dotnet build $sln -c $Configuration -p:NavisworksVersion=$NavisworksVersion
 if ($LASTEXITCODE -ne 0) { throw "Build failed." }
-Write-Host "Build succeeded." -ForegroundColor Green
+Write-Host "Build succeeded for Navisworks $NavisworksVersion." -ForegroundColor Green
